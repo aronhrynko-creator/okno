@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07080c">
+<title>Окно вывода · ECR</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M12 60V30a20 20 0 0 1 40 0v30z' fill='%23f3c45a'/%3E%3Cpath d='M18 60V31a14 14 0 0 1 28 0v29z' fill='%2307080c'/%3E%3C/svg%3E">
+<style>
+  :root{--bg:#07080c;--ink:#f3efe6;--dim:#8f8b82;--dim2:#5f5c55;--line:rgba(255,255,255,.075);--gold:#f3c45a;--gold2:#ffe3a1;--cyan:#38e1ff;--hot:#ff5468;--ok:#4ff0a0;
+    --round:ui-rounded,"SF Pro Rounded","Nunito","Arial Rounded MT Bold",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--round);-webkit-font-smoothing:antialiased}
+  canvas{display:block}
+  a{color:inherit}
+  #sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  main{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 60px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.3em;font-size:13px;text-transform:uppercase;color:#d9cfb5}
+  .brand svg{width:22px;height:22px}
+  .lamp{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);font-weight:700}
+  .lamp i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+  .lamp.live i{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.35;transform:scale(.75)}}
+
+  .hero{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}
+  @media(min-width:860px){.hero{grid-template-columns:420px minmax(0,1fr);gap:40px;margin-top:26px}}
+  .win{position:relative;height:340px}
+  @media(min-width:860px){.win{height:460px}}
+  .win canvas{width:100%;height:100%}
+  .lead small{display:block;font-size:13px;color:var(--dim);letter-spacing:.02em}
+  .big{font-weight:900;font-size:clamp(64px,17vw,124px);letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums;margin:4px 0 2px;
+    background:linear-gradient(180deg,#fffaf0 0%,#ffe3a1 45%,#d39a37 80%,#f6d48b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 6px 26px rgba(243,196,90,.28))}
+  .big em{font-style:normal;font-size:.36em;margin-left:.12em;letter-spacing:0}
+  .big.open{background:linear-gradient(180deg,#eafff4 0%,#7ff5bd 50%,#25b874 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 6px 26px rgba(79,240,160,.35))}
+  .what{font-size:16px;color:#d8d1c2;max-width:520px}
+  .pill{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:9px 14px;border-radius:99px;font-weight:800;font-size:14px;
+    border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 10%,transparent);color:color-mix(in srgb,var(--c) 70%,white)}
+  .pill i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+  .meter{width:100%;height:46px;margin-top:18px}
+  .need{margin-top:6px;font-size:14px;color:#cfc6ae;line-height:1.6}
+  .need b{color:var(--ink)}
+
+  h2{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#a99f86;margin:46px 4px 14px;font-weight:900}
+  .card{border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--line);overflow:hidden;position:relative}
+  .flow{display:grid;grid-template-columns:1fr;gap:0}
+  @media(min-width:760px){.flow{grid-template-columns:1fr auto 1fr auto 1fr}}
+  .step{padding:18px 20px}
+  .step small{display:block;color:var(--dim);font-size:12px;letter-spacing:.05em}
+  .step b{display:block;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:2px 0}
+  .step span{font-size:13px;color:#cfc6ae}
+  .arrow{display:grid;place-items:center;color:var(--dim2);font-size:22px;padding:0 4px}
+  @media(max-width:759px){.arrow{transform:rotate(90deg);height:18px}}
+  .step.loss b{color:var(--hot)}
+
+  .two{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+  .px{padding:18px 20px 14px}
+  .px-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .px-h small{color:var(--dim);font-size:12.5px;font-weight:700;letter-spacing:.04em}
+  .px-h .tag{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+  .px .v{font-size:40px;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:4px}
+  .px .v em{font-style:normal;font-size:16px;color:var(--dim);margin-left:4px;letter-spacing:0}
+  .px .s{font-size:13px;color:#cfc6ae}
+  .px canvas{width:100%;height:84px;margin-top:10px}
+  .ratio{display:flex;align-items:center;justify-content:center;gap:14px;padding:16px;margin-top:12px}
+  .ratio b{font-size:34px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .ratio span{color:var(--dim);font-size:13px;max-width:360px}
+
+  .tabs{display:flex;gap:6px;padding:14px 14px 0;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);font:800 12.5px var(--round);padding:8px 12px;border-radius:12px;cursor:pointer}
+  .tabs button.on{color:#151006;background:linear-gradient(180deg,#ffe8a6,#f3c45a);border-color:transparent}
+  .tabs .sep{flex:1}
+  @media(max-width:560px){.tabs .sep{flex:1 0 100%;height:0}}
+  .chart{width:100%;height:280px;touch-action:pan-y;cursor:crosshair}
+  .chart-note{font-size:12px;color:var(--dim);padding:0 18px 14px}
+
+  .sig{display:flex;gap:12px;padding:13px 18px;border-top:1px solid var(--line);font-size:14.5px}
+  .sig:first-child{border-top:0}
+  .sig i{width:10px;height:10px;border-radius:50%;flex:none;margin-top:6px;background:var(--c);box-shadow:0 0 10px var(--c)}
+  .sig small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
+  .press{padding:16px 18px;border-top:1px solid var(--line)}
+  .press canvas{width:100%;height:40px;margin-top:8px}
+  .press small{color:var(--dim);font-size:12.5px}
+
+  .calc{display:grid;grid-template-columns:1fr;gap:10px;padding:16px}
+  @media(min-width:760px){.calc{grid-template-columns:1fr 1fr 1fr}}
+  .fld{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:11px 14px 12px;position:relative}
+  .fld label{display:block;font-size:11.5px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+  .fld input,.fld .out{width:100%;background:none;border:0;outline:0;color:var(--ink);font:900 30px var(--round);font-variant-numeric:tabular-nums;padding:2px 0 0;-webkit-appearance:none}
+  .fld .u{position:absolute;right:14px;bottom:15px;font-size:13px;color:var(--dim);font-weight:800}
+  .fld.res .out{color:var(--gold2)}
+  .calc-note{font-size:12.5px;color:var(--dim);padding:0 18px 16px;line-height:1.6}
+
+  .news{display:block;padding:14px 18px;border-top:1px solid var(--line);text-decoration:none}
+  .news:first-child{border-top:0}
+  .news .m{font-size:12px;color:var(--dim);margin-bottom:3px;display:flex;gap:8px;align-items:center}
+  .news .m b{color:#d9cfb5}
+  .news .hot{color:var(--hot);font-weight:900}
+  .news p{margin:0;font-size:14px;color:#ddd6c7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .empty{color:var(--dim);font-size:14px;text-align:center;padding:22px}
+  .how{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:760px){.how{grid-template-columns:repeat(3,1fr)}}
+  .how .card{padding:18px 20px;font-size:14px;color:#d1cabb}
+  .how b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+  .foot{text-align:center;color:var(--dim2);font-size:12px;margin-top:40px;line-height:1.7}
+  .warn{margin:14px 0 0;padding:12px 16px;border-radius:16px;background:rgba(255,84,104,.09);border:1px solid rgba(255,84,104,.35);color:#ffb7c0;font-size:14px}
+  .pos{color:var(--ok)}.neg{color:var(--hot)}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main id="app"><div class="empty" style="padding:30vh 0">Загружаю данные…</div></main>
+<script>
+// ---------- данные ----------
+const REPO="aronhrynko-creator/okno";
+const SRC=[`https://raw.githubusercontent.com/${REPO}/data/data.json`,"data.json"];
+const DPR=Math.min(2.5,window.devicePixelRatio||1);
+const fmt=(n,d=2)=>(n==null||!isFinite(n))?"—":Number(n).toLocaleString("ru-RU",{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=(n,d=0)=>(n>=0?"+":"−")+fmt(Math.abs(n),d);
+const ago=s=>s<60?`${Math.max(0,s|0)} с`:s<3600?`${Math.floor(s/60)} мин`:s<86400?`${Math.floor(s/3600)} ч ${Math.floor(s%3600/60)} мин`:`${Math.floor(s/86400)} д`;
+const hhmm=t=>new Date(t*1000).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+const ddmm=t=>new Date(t*1000).toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"});
+const ddmmyy=t=>new Date(t*1000).toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit",year:"2-digit"});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function load(){
+  for(const u of SRC){
+    try{const r=await fetch(u+(u.startsWith("http")?`?t=${Math.floor(Date.now()/60000)}`:`?t=${Date.now()}`),{cache:"no-store"});
+      if(r.ok) return await r.json();}catch(e){}
+  }
+  return null;
+}
+
+// ---------- холсты ----------
+const scenes=[];const T0=performance.now();
+function scene(cv,draw){
+  const s={cv,draw,ctx:cv.getContext("2d"),w:0,h:0,vis:true,t0:performance.now()};
+  const fit=()=>{const r=cv.getBoundingClientRect();s.w=r.width;s.h=r.height;cv.width=Math.round(r.width*DPR);cv.height=Math.round(r.height*DPR);s.ctx.setTransform(DPR,0,0,DPR,0,0);};
+  fit();new ResizeObserver(fit).observe(cv);
+  if("IntersectionObserver" in window) new IntersectionObserver(e=>{s.vis=e[0].isIntersecting}).observe(cv);
+  scenes.push(s);return s;
+}
+function loop(now){for(const s of scenes) if(s.vis&&s.cv.isConnected) s.draw(s.ctx,s.w,s.h,(now-s.t0)/1000);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+
+// звёзды на фоне
+scene(document.getElementById("sky"),(()=>{const st=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()}));
+  return (ctx,w,h,t)=>{ctx.clearRect(0,0,w,h);
+    const g=ctx.createRadialGradient(w*.3,h*.05,0,w*.3,h*.05,Math.max(w,h)*.8);g.addColorStop(0,"rgba(243,196,90,.07)");g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    for(const p of st){const a=.05+.12*(.5+.5*Math.sin(t*(.4+p.r)+p.r*9));ctx.fillStyle=`rgba(255,230,180,${a})`;ctx.beginPath();ctx.arc(p.x*w,p.y*h,.6+p.r*1.1,0,6.28);ctx.fill();}};})());
+
+// окно: ставни открываются по мере приближения выхода к порогу
+function windowScene(getOpen){
+  const motes=Array.from({length:44},()=>({x:Math.random(),y:Math.random(),s:Math.random()*6.28,z:.4+Math.random()*.9}));
+  const stars=Array.from({length:30},()=>({x:Math.random(),y:Math.random()*.7,r:Math.random()}));
+  let cur=0;
+  return (ctx,w,h,t)=>{
+    ctx.clearRect(0,0,w,h);
+    const target=getOpen();cur+=(target-cur)*Math.min(1,.035);const open=Math.max(.03,cur);
+    const fw=Math.min(w*.72,h*.62),fh=h*.78,fx=(w-fw)/2,fy=h*.04,arch=fw/2;
+    const frame=()=>{ctx.beginPath();ctx.moveTo(fx,fy+fh);ctx.lineTo(fx,fy+arch);ctx.arc(fx+fw/2,fy+arch,fw/2,Math.PI,0);ctx.lineTo(fx+fw,fy+fh);ctx.closePath();};
+    // свет на полу
+    const fl=fy+fh;const ray=ctx.createLinearGradient(0,fl,0,h);ray.addColorStop(0,`rgba(255,205,120,${.16+.4*open})`);ray.addColorStop(1,"rgba(255,205,120,0)");
+    ctx.fillStyle=ray;ctx.beginPath();ctx.moveTo(fx+fw/2-fw/2*open,fl);ctx.lineTo(fx+fw/2+fw/2*open,fl);ctx.lineTo(w*.5+fw*1.1*open+fw*.2,h);ctx.lineTo(w*.5-fw*1.1*open-fw*.2,h);ctx.closePath();ctx.fill();
+    ctx.save();frame();ctx.clip();
+    // небо: ночь -> рассвет
+    const sky=ctx.createLinearGradient(0,fy,0,fy+fh);
+    sky.addColorStop(0,`rgb(${18+200*open|0},${22+150*open|0},${48+40*open|0})`);sky.addColorStop(.7,`rgb(${40+215*open|0},${32+150*open|0},${50+20*open|0})`);sky.addColorStop(1,`rgb(${70+185*open|0},${44+120*open|0},${40})`);
+    ctx.fillStyle=sky;ctx.fillRect(fx,fy,fw,fh);
+    for(const s of stars){ctx.fillStyle=`rgba(255,255,255,${(1-open)*(.3+.5*Math.sin(t*1.2+s.r*20)**2)})`;ctx.beginPath();ctx.arc(fx+s.x*fw,fy+s.y*fh,.7+s.r,0,6.28);ctx.fill();}
+    // солнце поднимается с открытием
+    const sy=fy+fh*(1.05-.55*open),sr=fw*.18;const sg=ctx.createRadialGradient(fx+fw/2,sy,0,fx+fw/2,sy,sr*3.2);
+    sg.addColorStop(0,`rgba(255,244,210,${.2+.8*open})`);sg.addColorStop(.25,`rgba(255,200,110,${.15+.5*open})`);sg.addColorStop(1,"rgba(255,170,80,0)");ctx.fillStyle=sg;ctx.fillRect(fx,fy,fw,fh);
+    for(const m of motes){const yy=fy+((m.y-t*.025*m.z)%1+1)%1*fh,xx=fx+fw/2+(m.x-.5)*fw*open+Math.sin(t*.6+m.s)*4;
+      ctx.fillStyle=`rgba(255,240,205,${(.15+.45*open)*(.4+.6*Math.sin(t+m.s)**2)})`;ctx.beginPath();ctx.arc(xx,yy,1.2*m.z,0,6.28);ctx.fill();}
+    // ставни
+    const sw=fw/2*(1-open);
+    for(const side of [0,1]){const x0=side?fx+fw-sw:fx;
+      const g=ctx.createLinearGradient(x0,0,x0+sw,0);g.addColorStop(0,side?"#24212a":"#17161b");g.addColorStop(1,side?"#17161b":"#24212a");
+      ctx.fillStyle=g;ctx.fillRect(x0,fy,sw,fh);
+      ctx.strokeStyle="rgba(255,255,255,.055)";ctx.lineWidth=1;for(let y=fy+arch*.35;y<fy+fh;y+=10){ctx.beginPath();ctx.moveTo(x0+3,y);ctx.lineTo(x0+sw-3,y);ctx.stroke();}
+      if(sw>6){ctx.fillStyle="rgba(243,196,90,.55)";ctx.beginPath();ctx.arc(side?x0+7:x0+sw-7,fy+fh*.58,2.2,0,6.28);ctx.fill();}}
+    // переплёт
+    ctx.strokeStyle="rgba(201,163,90,.5)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx+fw/2,fy);ctx.lineTo(fx+fw/2,fy+fh);ctx.moveTo(fx,fy+arch+fh*.18);ctx.lineTo(fx+fw,fy+arch+fh*.18);ctx.globalAlpha=open;ctx.stroke();ctx.globalAlpha=1;
+    ctx.restore();
+    ctx.lineWidth=4;ctx.strokeStyle="#c9a35a";ctx.shadowColor=`rgba(243,196,90,${.25+.65*open})`;ctx.shadowBlur=10+26*open;frame();ctx.stroke();ctx.shadowBlur=0;
+    ctx.lineWidth=1.2;ctx.strokeStyle="rgba(255,230,170,.35)";ctx.beginPath();ctx.moveTo(fx+6,fy+fh);ctx.lineTo(fx+6,fy+arch);ctx.arc(fx+fw/2,fy+arch,fw/2-6,Math.PI,0);ctx.lineTo(fx+fw-6,fy+fh);ctx.stroke();
+    // подоконник
+    ctx.fillStyle="#2a2620";ctx.fillRect(fx-14,fl,fw+28,8);ctx.fillStyle="rgba(255,220,150,.25)";ctx.fillRect(fx-14,fl,fw+28,1.5);
+  };
+}
+function meterScene(v,best,thr){
+  return (ctx,w,h,t)=>{
+    ctx.clearRect(0,0,w,h);const max=Math.max(thr*2,(best||0)*1.15,v*1.2,1),X=x=>6+(w-12)*Math.min(1,Math.max(0,x)/max),y=14,k=Math.min(1,t/1.4),e=1-Math.pow(1-k,3);
+    ctx.lineCap="round";ctx.lineWidth=10;ctx.strokeStyle="rgba(255,255,255,.07)";ctx.beginPath();ctx.moveTo(6,y);ctx.lineTo(w-6,y);ctx.stroke();
+    const g=ctx.createLinearGradient(6,0,X(thr),0);g.addColorStop(0,"#ff5468");g.addColorStop(1,"#f3c45a");
+    ctx.strokeStyle=v>=thr?"#4ff0a0":g;ctx.shadowColor="rgba(243,196,90,.5)";ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(6,y);ctx.lineTo(Math.max(6.5,X(v*e)),y);ctx.stroke();ctx.shadowBlur=0;
+    if(best&&best>v*1.02){ctx.strokeStyle="rgba(79,240,160,.85)";ctx.lineWidth=2;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(v),y);ctx.lineTo(X(best*e),y);ctx.stroke();ctx.setLineDash([]);}
+    ctx.strokeStyle="#4ff0a0";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(thr),2);ctx.lineTo(X(thr),26);ctx.stroke();
+    ctx.font="700 11px ui-monospace,Menlo,monospace";ctx.fillStyle="#8f8b82";ctx.textAlign="left";ctx.fillText("0 €",6,h-2);
+    ctx.textAlign="center";ctx.fillStyle="#4ff0a0";ctx.fillText(`окно с ${fmt(thr,0)} €`,Math.min(w-50,Math.max(50,X(thr))),h-2);
+    ctx.textAlign="right";ctx.fillStyle="#8f8b82";ctx.fillText(`${fmt(max,0)} €`,w-6,h-2);
+  };
+}
+// ступенчатый график с подсветкой и перекрестием
+function stepChart(getP,opt){
+  let touchX=null,lastKey="",t0a=0;const sc={touch:v=>touchX=v};
+  sc.draw=(ctx,w,h,tt)=>{
+    const p=getP();ctx.clearRect(0,0,w,h);
+    const key=opt.key();if(key!==lastKey){lastKey=key;t0a=tt;}
+    if(p.length<2){ctx.fillStyle="#8f8b82";ctx.font="600 13px ui-rounded,system-ui";ctx.textAlign="center";ctx.fillText(opt.empty(),w/2,h/2);return;}
+    const log=opt.log&&opt.log();const tr=v=>log?Math.log10(Math.max(v,1e-9)):v;
+    const L=56,R=16,TT=16,B=26;const vals=p.flatMap(x=>[x[1],x[2]]).filter(v=>v!=null&&isFinite(v));
+    if(opt.line!=null) vals.push(opt.line);
+    let lo=Math.min(...vals.map(tr)),hi=Math.max(...vals.map(tr));const pad=(hi-lo)*.12||Math.abs(hi)*.05||1;lo-=pad;hi+=pad;if(!log&&opt.zero) lo=Math.max(0,lo);
+    const ta=p[0][0],tb=p[p.length-1][0],X=v=>L+(w-L-R)*(v-ta)/((tb-ta)||1),Y=v=>TT+(h-TT-B)*(1-(tr(v)-lo)/(hi-lo));
+    const prog=Math.min(1,(tt-t0a)/1.2);
+    ctx.font="500 10.5px ui-monospace,Menlo,monospace";ctx.fillStyle="#6f6b62";ctx.textAlign="right";
+    const ticks=log?Array.from({length:Math.floor(hi)-Math.ceil(lo)+1},(_,i)=>Math.pow(10,Math.ceil(lo)+i)):[0,1,2,3,4].map(i=>lo+(hi-lo)*i/4);
+    for(const v of ticks){const y=Y(v);
+      ctx.strokeStyle="rgba(255,255,255,.05)";ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillText(log?fmt(v,v<1?Math.round(-Math.log10(v)):0):fmt(v,opt.dig(v)),L-8,y+3);}
+    const span=tb-ta,lab=t=>span>86400*200?ddmmyy(t):span>86400*1.5?ddmm(t):hhmm(t);
+    ctx.textAlign="center";for(let i=0;i<=4;i++){const t=ta+span*i/4;ctx.fillText(lab(t),Math.min(w-R-20,Math.max(L+20,X(t))),h-8);}
+    if(opt.line!=null){const y=Y(opt.line);ctx.strokeStyle="rgba(79,240,160,.75)";ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle="#4ff0a0";ctx.textAlign="left";ctx.font="700 11px ui-rounded,system-ui";ctx.fillText(opt.lineLabel,L+6,y-6);}
+    const path=k=>{ctx.beginPath();let st=false,pv=null;for(const q of p){const v=q[k];if(v==null)continue;if(!st){ctx.moveTo(X(q[0]),Y(v));st=true;}else{ctx.lineTo(X(q[0]),Y(pv));ctx.lineTo(X(q[0]),Y(v));}pv=v;}};
+    ctx.save();ctx.beginPath();ctx.rect(0,0,L+(w-L-R)*prog,h);ctx.clip();
+    path(1);ctx.lineTo(X(tb),h-B);ctx.lineTo(X(ta),h-B);ctx.closePath();
+    const g=ctx.createLinearGradient(0,TT,0,h-B);g.addColorStop(0,`rgba(${opt.glow},.28)`);g.addColorStop(1,`rgba(${opt.glow},0)`);ctx.fillStyle=g;ctx.fill();
+    if(p.some(x=>x[2]!=null)){ctx.setLineDash([2,4]);ctx.strokeStyle="rgba(79,240,160,.8)";ctx.lineWidth=1.4;path(2);ctx.stroke();ctx.setLineDash([]);}
+    ctx.shadowColor=`rgba(${opt.glow},.9)`;ctx.shadowBlur=14;ctx.strokeStyle=opt.color;ctx.lineWidth=2.4;ctx.lineJoin="round";path(1);ctx.stroke();ctx.shadowBlur=0;ctx.restore();
+    const last=p[p.length-1];if(prog>=1){const lx=X(last[0]),ly=Y(last[1]),pl=(tt*1.1)%1;ctx.fillStyle=opt.color;ctx.beginPath();ctx.arc(lx,ly,3.5,0,6.28);ctx.fill();
+      ctx.strokeStyle=`rgba(${opt.glow},${1-pl})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(lx,ly,3.5+pl*13,0,6.28);ctx.stroke();}
+    if(touchX!=null){const tx=Math.max(L,Math.min(w-R,touchX)),tq=ta+span*(tx-L)/((w-L-R)||1);let q=p[0];for(const s of p) if(s[0]<=tq) q=s;
+      ctx.strokeStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.moveTo(tx,TT);ctx.lineTo(tx,h-B);ctx.stroke();
+      const lb=`${span>86400*1.5?ddmm(q[0])+" ":""}${hhmm(q[0])} · ${opt.tip(q)}`;ctx.font="800 11.5px ui-monospace,Menlo,monospace";
+      const tw=ctx.measureText(lb).width+16,bx=Math.max(2,Math.min(w-tw-2,tx-tw/2));
+      ctx.fillStyle=opt.color;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,1,tw,22,9):ctx.rect(bx,1,tw,22);ctx.fill();ctx.fillStyle="#111";ctx.textAlign="center";ctx.fillText(lb,bx+tw/2,16);
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(tx,Y(q[1]),4,0,6.28);ctx.fill();}
+  };
+  return sc;
+}
+function bindTouch(cv,sc){const pos=e=>{const r=cv.getBoundingClientRect();return (e.touches?e.touches[0]:e).clientX-r.left;};
+  cv.addEventListener("touchstart",e=>sc.touch(pos(e)),{passive:true});cv.addEventListener("touchmove",e=>sc.touch(pos(e)),{passive:true});
+  cv.addEventListener("touchend",()=>sc.touch(null));cv.addEventListener("mousemove",e=>sc.touch(pos(e)));cv.addEventListener("mouseleave",()=>sc.touch(null));}
+// стакан ECR на Money Storage: столбики «цена — сумма»
+function bookScene(getB){
+  return (ctx,w,h,t)=>{ctx.clearRect(0,0,w,h);const b=getB()||[];if(!b.length) return;
+    const n=b.length,gap=3,bw=(w-gap*(n-1))/n,mx=Math.max(...b.map(x=>Math.log10(1+x[1]))),lo=Math.min(...b.map(x=>x[0])),hi=Math.max(...b.map(x=>x[0]));
+    b.forEach((x,i)=>{const hh=8+(h-22)*Math.log10(1+x[1])/mx,k=Math.min(1,Math.max(0,t*2-i*.06));const cheap=hi>lo?1-(x[0]-lo)/(hi-lo):1;
+      ctx.fillStyle=`rgba(243,196,90,${.25+.6*cheap})`;ctx.fillRect(i*(bw+gap),h-14-hh*k,bw,hh*k);});
+    ctx.font="600 10px ui-monospace,Menlo,monospace";ctx.fillStyle="#6f6b62";ctx.textAlign="left";ctx.fillText(`${fmt(lo,3)} €`,0,h-2);ctx.textAlign="right";ctx.fillText(`${fmt(hi,3)} €`,w,h-2);};
+}
+function sparkScene(getP,color,glow){
+  return (ctx,w,h,t)=>{ctx.clearRect(0,0,w,h);const p=getP();if(p.length<2) return;const lo=Math.min(...p.map(x=>x[1])),hi=Math.max(...p.map(x=>x[1]));
+    const X=i=>w*i/(p.length-1),Y=v=>4+(h-18)*(1-(v-lo)/((hi-lo)||1));const k=Math.min(1,t/1.2);
+    ctx.save();ctx.beginPath();ctx.rect(0,0,w*k,h);ctx.clip();ctx.beginPath();p.forEach((q,i)=>{i?ctx.lineTo(X(i),Y(q[1])):ctx.moveTo(X(i),Y(q[1]));});
+    ctx.shadowColor=`rgba(${glow},.9)`;ctx.shadowBlur=10;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.restore();
+    ctx.font="600 10px ui-monospace,Menlo,monospace";ctx.fillStyle="#6f6b62";ctx.textAlign="left";ctx.fillText("7 дней назад",0,h-1);ctx.textAlign="right";ctx.fillText("сейчас",w,h-1);};
+}
+function pressScene(getB){
+  return (ctx,w,h,t)=>{ctx.clearRect(0,0,w,h);const b=getB();if(!b) return;const tot=(b.bid_usdt+b.ask_usdt)||1,k=Math.min(1,t/1.2),f=b.bid_usdt/tot;
+    const xm=w*(.5+(f-.5)*k);ctx.lineCap="round";ctx.lineWidth=14;
+    ctx.strokeStyle="#4ff0a0";ctx.shadowColor="rgba(79,240,160,.6)";ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(8,14);ctx.lineTo(Math.max(9,xm-4),14);ctx.stroke();
+    ctx.strokeStyle="#ff5468";ctx.shadowColor="rgba(255,84,104,.6)";ctx.beginPath();ctx.moveTo(Math.min(w-9,xm+4),14);ctx.lineTo(w-8,14);ctx.stroke();ctx.shadowBlur=0;
+    ctx.font="700 11px ui-monospace,Menlo,monospace";ctx.fillStyle="#4ff0a0";ctx.textAlign="left";ctx.fillText(`покупают ${fmt(b.bid_usdt,0)} $`,6,h-1);
+    ctx.fillStyle="#ff5468";ctx.textAlign="right";ctx.fillText(`продают ${fmt(b.ask_usdt,0)} $`,w-6,h-1);};
+}
+
+// ---------- страница ----------
+let D=null,range="exit",bbRange="7d";
+const SIGTXT={bb_up1:"Цена на Blackbit резко растёт — выход улучшается",bb_up6:"Blackbit растёт уже несколько часов",bb_dn6:"Blackbit падает — выход ухудшается",
+  bb_vol:"Необычно много сделок — скоро может быть сильное движение",bb_bids:"Покупателей больше, чем продавцов — цене проще расти",
+  bb_asks:"Продавцов больше, чем покупателей — цена может просесть",ms_dn:"ECR на Money Storage дешевеет — выход улучшается",
+  ms_up:"ECR на Money Storage дорожает — выход ухудшается",best_week:"Сейчас лучше, чем обычно за неделю"};
+
+function calc(d){
+  const ms=d.ms||{},bb=d.bb||{},fx=d.fx||.93,fee=d.bb_fee||.1,wd=d.wd_fee||0;
+  const out=(eur,price)=>{const c=eur/price-wd;return Math.max(0,c)*bb.bid*(1-fee/100)*fx;};
+  return {ms,bb,fx,fee,wd,out,bbEur:bb.bid*fx,ratio:ms.med/(bb.bid*fx)};
+}
+
+function render(){
+  const d=D,now=Date.now()/1000,age=now-d.t,c=calc(d),e=d.exit||{},thr=d.thr||10;
+  const eMed=e.med,eBest=e.best,open=eMed>=thr,bestOpen=eBest>=thr;
+  const live=age<900,msAge=d.ms?now-d.ms.t:1e9;
+  const needBB=thr/eMed*c.bb.bid, needMS=c.ms.med*eMed/thr;
+  const h24=(d.hourly||[]).slice(-25);const ch24=h24.length>1?(h24[h24.length-1][1]/h24[0][1]-1)*100:null;
+  const vol24=(d.hourly||[]).slice(-24).reduce((a,x)=>a+x[2],0);
+  const sig=(d.sig||[]).map(s=>`<div class="sig"><i style="--c:${s[2]>0?"var(--ok)":s[2]<0?"var(--hot)":"var(--cyan)"}"></i><div>${esc(SIGTXT[s[0]]||s[1])}<small>${esc(s[1])}</small></div></div>`).join("");
+  const news=(d.news||[]).slice().reverse().map(n=>`<a class="news" href="https://t.me/${esc(n.ch)}/${n.id}" target="_blank" rel="noopener">
+      <div class="m">${n.hot?'<span class="hot">ВАЖНО</span>':""}<b>${esc(n.ch)}</b><span>${n.t?ddmm(Date.parse(n.t)/1000)+" "+hhmm(Date.parse(n.t)/1000):""}</span></div><p>${esc(n.txt)}</p></a>`).join("");
+  document.getElementById("app").innerHTML=`
+  <div class="top"><div class="brand"><svg viewBox="0 0 64 64"><path d="M12 60V30a20 20 0 0 1 40 0v30z" fill="#f3c45a"/><path d="M18 60V31a14 14 0 0 1 28 0v29z" fill="#07080c"/></svg>Окно вывода</div>
+    <div class="lamp ${live?"live":""}" style="--c:${live?"var(--ok)":"var(--hot)"}"><i></i>${live?"обновлено "+ago(age)+" назад":"данные устарели: "+ago(age)}</div></div>
+  ${!live?`<div class="warn">Свежих данных нет ${ago(age)}. Наверное, ноутбук спит или выключен — слежка работает только на нём.</div>`:""}
+  ${d.ms&&!d.ms_fresh?`<div class="warn">Цена Money Storage не обновлялась ${ago(msAge)}. Проверь, что бот запущен и вход на биржу не слетел.</div>`:""}
+  <section class="hero">
+    <div class="win"><canvas id="win"></canvas></div>
+    <div class="lead">
+      <small>Вывожу 100 € из Money Storage через ECR на Blackbit — на руках будет</small>
+      <div class="big ${open?"open":""}">${fmt(eMed,2)}<em>€</em></div>
+      <div class="what">Остальное «съедает» разница цен: на Money Storage ECR стоит <b>${fmt(c.ms.med,2)} €</b>, а на Blackbit его покупают за <b>${fmt(c.bbEur,3)} €</b>.</div>
+      <div class="pill" style="--c:${open?"var(--ok)":bestOpen?"var(--gold)":"var(--hot)"}"><i></i>${open?"Окно открыто — выход выше порога":bestOpen?"Есть выгодная сделка — по ней окно открыто":"Окно закрыто"}</div>
+      <canvas class="meter" id="meter"></canvas>
+      <div class="need">${open?`Порог ${fmt(thr,0)} € пройден.`:`До окна (от ${fmt(thr,0)} € из 100) нужно, чтобы <b>Blackbit вырос до ${fmt(needBB,3)} $</b> (${sgn((needBB/c.bb.bid-1)*100)}%) — или <b>ECR на Money Storage подешевел до ${fmt(needMS,2)} €</b> (${sgn((needMS/c.ms.med-1)*100)}%).`}
+        ${eBest>eMed*1.02?`<br>Самая выгодная сделка в ленте (${fmt(c.ms.best_eur,0)} €) даёт <b class="${bestOpen?"pos":""}">${fmt(eBest,2)} €</b> из 100.`:""}</div>
+    </div>
+  </section>
+
+  <h2>Как получается эта цифра</h2>
+  <div class="card flow">
+    <div class="step"><small>1 · у тебя на Money Storage</small><b>100 €</b><span>внутренние евро от потоков</span></div><div class="arrow">→</div>
+    <div class="step"><small>2 · покупаешь ECR на Money Storage</small><b>${fmt(100/c.ms.med-c.wd,4)} ECR</b><span>по ${fmt(c.ms.med,3)} € за 1 с комиссией ${fmt(c.ms.fee_buy_pct,2)}%${c.wd?`, вывод −${c.wd} ECR`:""}</span></div><div class="arrow">→</div>
+    <div class="step ${open?"":"loss"}"><small>3 · продаёшь на Blackbit</small><b>${fmt(eMed,2)} €</b><span>${fmt(c.out(100,c.ms.med)/c.fx,2)} USDT по ${fmt(c.bb.bid,4)} $, комиссия ${fmt(c.fee,1)}%, 1 $ = ${fmt(c.fx,3)} €</span></div>
+  </div>
+
+  <h2>Цены сейчас</h2>
+  <div class="two">
+    <div class="card px"><div class="px-h"><small>MONEY STORAGE · ECR</small><span class="tag">обновлено ${ago(msAge)} назад</span></div>
+      <div class="v">${fmt(c.ms.med,3)}<em>€</em></div><div class="s">обычная цена в ленте · самая дешёвая ${fmt(c.ms.min,3)} €</div>
+      <canvas id="book"></canvas></div>
+    <div class="card px"><div class="px-h"><small>BLACKBIT · ECR/USDT</small><span class="tag">${ch24==null?"":"за сутки "+sgn(ch24,1)+"%"}</span></div>
+      <div class="v">${fmt(c.bb.bid,4)}<em>$</em></div><div class="s">≈ ${fmt(c.bbEur,4)} € · оборот за сутки ${fmt(vol24/1000,0)} тыс. ECR</div>
+      <canvas id="spark"></canvas></div>
+  </div>
+  <div class="card ratio"><b>×${fmt(c.ratio,1)}</b><span>во столько раз ECR на Money Storage дороже, чем на Blackbit. Чем меньше это число, тем выгоднее выводить.</span></div>
+
+  <h2>История</h2>
+  <div class="card">
+    <div class="tabs"><button data-r="exit" class="${range==="exit"?"on":""}">Выход из 100 €</button><button data-r="bb" class="${range==="bb"?"on":""}">Blackbit</button><span class="sep"></span>
+      ${range==="bb"?`<button data-b="24h" class="${bbRange==="24h"?"on":""}">24 ч</button><button data-b="7d" class="${bbRange==="7d"?"on":""}">7 дней</button><button data-b="all" class="${bbRange==="all"?"on":""}">всё время</button>`:""}</div>
+    <canvas class="chart" id="chart"></canvas>
+    <div class="chart-note">${range==="exit"?"Сплошная — по обычной цене, пунктир — по самой выгодной сделке. Точка каждые 10 минут, история копится с момента запуска слежки (у Money Storage нет публичной истории цен).":
+      bbRange==="all"?"Шкала логарифмическая: так видно и 390 $, и 0,2 $ на одном графике.":"Цена ECR на Blackbit в долларах (USDT), по часам."}</div>
+  </div>
+
+  <h2>Признаки</h2>
+  <div class="card">${sig||`<div class="sig"><i style="--c:#5f5c55"></i><div>Сейчас ничего особенного<small>Признаки появятся, если Blackbit резко пойдёт вверх, вырастет объём, на Money Storage подешевеет ECR или выход станет лучшим за неделю.</small></div></div>`}
+    <div class="press"><small>Стакан Blackbit рядом с ценой (±3%): кто сильнее</small><canvas id="press"></canvas></div></div>
+
+  <h2>Калькулятор</h2>
+  <div class="card">
+    <div class="calc">
+      <div class="fld"><label>Вывожу с Money Storage</label><input id="cin" inputmode="decimal" value="100"><span class="u">€</span></div>
+      <div class="fld"><label>Цена ECR на Money Storage</label><input id="cpr" inputmode="decimal" value="${fmt(c.ms.med,3).replace(/\s/g,"")}"><span class="u">€</span></div>
+      <div class="fld res"><label>Получу на Blackbit ≈</label><div class="out" id="cout">—</div><span class="u">€</span></div>
+    </div>
+    <div class="calc-note" id="cnote"></div>
+  </div>
+
+  <h2>Новости сообщества</h2>
+  <div class="card">${news||`<div class="empty">Новых постов в каналах нет</div>`}</div>
+
+  <h2>Как это работает</h2>
+  <div class="how">
+    <div class="card"><b>Откуда цифры</b>Blackbit — публичный стакан ECR/USDT. Money Storage — лента сделок ECR за EUR, её раз в 10 минут читает бот с моего ноутбука. Курс доллара — ЕЦБ.</div>
+    <div class="card"><b>Что такое «окно»</b>Момент, когда из 100 € внутри Money Storage выходит ${fmt(thr,0)} € и больше. Оно открывается, когда Blackbit дорожает или кто-то продаёт ECR на Money Storage дёшево.</div>
+    <div class="card"><b>Что не учтено</b>${c.wd?`Комиссия вывода: ${c.wd} ECR.`:"Комиссия Money Storage за вывод ECR пока не учтена — реальный выход будет чуть меньше."} Глубина стакана: большая сумма продаётся по цене ниже лучшей.</div>
+  </div>
+  <div class="foot">Данные обновляются каждые 5 минут, пока ноутбук включён · снимок ${hhmm(d.t)} ${ddmm(d.t)}<br>Это не совет, а просто цифры.</div>`;
+
+  // сцены
+  scene(document.getElementById("win"),windowScene(()=>Math.min(1,(D.exit?.med||0)/(D.thr||10))));
+  scene(document.getElementById("meter"),meterScene(eMed,eBest,thr));
+  scene(document.getElementById("book"),bookScene(()=>D.ms?.book));
+  scene(document.getElementById("spark"),sparkScene(()=>(D.hourly||[]).map(x=>[x[0],x[1]]),"#38e1ff","56,225,255"));
+  scene(document.getElementById("press"),pressScene(()=>D.bb));
+  const getP=()=>{if(range==="exit") return (D.hist||[]).map(x=>[x[0],x[1],x[2]]);
+    if(bbRange==="all") return (D.daily||[]).map(x=>[x[0],x[1]]);
+    const hr=(D.hourly||[]).map(x=>[x[0],x[1]]);return bbRange==="24h"?hr.slice(-25):hr;};
+  const sc=stepChart(getP,{key:()=>range+bbRange,color:range==="exit"?"#f3c45a":"#38e1ff",glow:range==="exit"?"243,196,90":"56,225,255",
+    log:()=>range==="bb"&&bbRange==="all",zero:true,
+    dig:v=>range==="exit"?1:v<1?3:v<100?2:0,
+    get line(){return range==="exit"?thr:null},lineLabel:"окно",
+    tip:q=>range==="exit"?`${fmt(q[1],2)} € из 100`:`${fmt(q[1],q[1]<1?4:2)} $`,
+    empty:()=>range==="exit"?"История копится: первая точка уже есть, график появится через 10 минут":"Нет данных Blackbit"});
+  const cv=document.getElementById("chart");scene(cv,sc.draw);bindTouch(cv,sc);
+  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{range=b.dataset.r;render();});
+  document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{bbRange=b.dataset.b;render();});
+  const num=s=>parseFloat(String(s).replace(/\s/g,"").replace(",","."));
+  const cin=document.getElementById("cin"),cpr=document.getElementById("cpr"),cout=document.getElementById("cout"),cnote=document.getElementById("cnote");
+  const rc=()=>{const eur=num(cin.value)||0,pr=num(cpr.value)||c.ms.med,coins=Math.max(0,eur/pr-c.wd),usdt=coins*c.bb.bid*(1-c.fee/100);
+    cout.textContent=fmt(usdt*c.fx,2);
+    cnote.innerHTML=`${fmt(eur,2)} € → <b>${fmt(coins,4)} ECR</b> по ${fmt(pr,3)} € → продажа на Blackbit по ${fmt(c.bb.bid,4)} $ = <b>${fmt(usdt,2)} USDT</b> ≈ ${fmt(usdt*c.fx,2)} €. `+
+      `Цену ECR можно поменять — например, на цену сделки, которую видишь в ленте.`+
+      (usdt>(D.bb?.bid_usdt||1e12)?` <span class="neg">Сумма больше, чем Blackbit готов купить рядом с ценой (${fmt(D.bb.bid_usdt,0)} $) — часть уйдёт дешевле.</span>`:"");};
+  cin.addEventListener("input",rc);cpr.addEventListener("input",rc);rc();
+}
+
+async function refresh(first){
+  const d=await load();
+  if(!d){if(first) document.getElementById("app").innerHTML=`<div class="empty" style="padding:30vh 0">Не получилось загрузить данные. Обнови страницу через минуту.</div>`;return;}
+  const changed=!D||d.t!==D.t;D=d;
+  const active=document.activeElement&&document.activeElement.tagName==="INPUT";
+  if(changed&&!active){scenes.splice(1);render();}
+}
+refresh(true);setInterval(()=>refresh(false),60000);
+setInterval(()=>{if(!D) return;const l=document.querySelector(".lamp");if(l){const a=Date.now()/1000-D.t;l.lastChild.textContent=a<900?"обновлено "+ago(a)+" назад":"данные устарели: "+ago(a);}},5000);
+</script>
+</body>
+</html>
